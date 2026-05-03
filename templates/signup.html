@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Sign Up — TaskFlow{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+
+  <!-- Left: Brand Panel -->
+  <div class="auth-brand">
+    <div class="brand-logo">
+      <div class="logo-icon">⚡</div>
+      <span>TaskFlow</span>
+    </div>
+    <h1>Start managing<br><span>tasks today</span></h1>
+    <p>Join thousands of teams who use TaskFlow to organize their work, collaborate, and stay on track.</p>
+    <div class="auth-features">
+      <div class="auth-feature">
+        <div class="icon">🚀</div>
+        <span>Create your first project in seconds</span>
+      </div>
+      <div class="auth-feature">
+        <div class="icon">🔐</div>
+        <span>Role-based access control</span>
+      </div>
+      <div class="auth-feature">
+        <div class="icon">🎯</div>
+        <span>Track overdue tasks automatically</span>
+      </div>
+      <div class="auth-feature">
+        <div class="icon">📱</div>
+        <span>Works beautifully on any device</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Signup Form -->
+  <div class="auth-form-container">
+    <div class="auth-form-box">
+      <h2>Create your account</h2>
+      <p class="subtitle">Already have one? <a href="/login">Sign in</a></p>
+
+      <div id="signup-alert" class="alert"></div>
+
+      <form id="signup-form" autocomplete="on">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" name="name" class="form-control"
+                 placeholder="Alex Johnson" required autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="form-control"
+                 placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" class="form-control"
+                 placeholder="Min. 6 characters" required autocomplete="new-password" minlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="signup-btn" style="margin-top:8px">
+          Create Account
+        </button>
+      </form>
+
+      <p style="font-size:0.78rem;color:var(--text-dim);text-align:center;margin-top:18px">
+        By creating an account you agree to our imaginary Terms of Service.
+      </p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('signup-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('signup-btn');
+    const alert = document.getElementById('signup-alert');
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    setLoading(btn, true);
+    hideAlert(alert);
+
+    try {
+      await API.signup(name, email, password);
+      window.location.href = '/dashboard';
+    } catch (err) {
+      showAlert(alert, err.message);
+      setLoading(btn, false);
+    }
+  });
+</script>
+{% endblock %}

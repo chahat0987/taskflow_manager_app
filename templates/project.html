@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} — TaskFlow{% endblock %}
+
+{% block body %}
+<!-- Hidden data element for JS to read project context -->
+<div id="project-page-data"
+     data-project-id="{{ project.id }}"
+     data-role="{{ role }}"
+     style="display:none"></div>
+
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">⚡</div>
+        <span>TaskFlow</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Navigation</div>
+      <div class="sidebar-nav-item" onclick="window.location.href='/dashboard'">
+        <span class="nav-icon">🏠</span> Dashboard
+      </div>
+    </div>
+
+    <div class="sidebar-section" style="flex:1">
+      <div class="sidebar-section-title">Projects</div>
+      <div id="sidebar-projects-list">
+        <div style="padding:8px 12px;font-size:0.8rem;color:var(--text-dim)">Loading…</div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-user-avatar">?</div>
+        <div class="user-details">
+          <div class="user-name" id="sidebar-user-name">Loading…</div>
+          <div class="user-email" id="sidebar-user-email"></div>
+        </div>
+        <button class="logout-btn" id="logout-btn" title="Sign out">⎋</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Project Header -->
+    <div class="project-page-header">
+      <div class="project-breadcrumb">
+        <span onclick="window.location.href='/dashboard'">Dashboard</span>
+        <span style="color:var(--text-dim)">›</span>
+        <span style="color:var(--text-muted)">{{ project.name }}</span>
+      </div>
+      <div class="project-header-row">
+        <div class="project-header-left">
+          <h1 id="project-name-display">{{ project.name }}</h1>
+          <p>{{ project.description or 'No description' }}</p>
+        </div>
+        <div class="project-actions">
+          <span class="role-badge {{ role }}" style="font-size:0.78rem">{{ role }}</span>
+          {% if role == 'admin' %}
+          <button class="btn btn-primary btn-sm admin-only" id="new-task-btn">+ New Task</button>
+          <button class="btn btn-danger btn-sm admin-only" id="delete-project-btn" title="Delete project">🗑</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="tab-board">📋 Board</button>
+      <button class="tab-btn" data-tab="tab-members">👥 Members</button>
+    </div>
+
+    <!-- Board Tab -->
+    <div id="tab-board" class="tab-content active">
+      <!-- Filters -->
+      <div class="filters-bar">
+        <input type="text" id="search-tasks" class="form-control search-input"
+               placeholder="🔍  Search tasks…">
+        <select id="filter-status" class="filter-select">
+          <option value="">All Statuses</option>
+          <option value="todo">To Do</option>
+          <option value="inprogress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+        <select id="filter-priority" class="filter-select">
+          <option value="">All Priorities</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+        {% if role == 'admin' %}
+        <button class="btn btn-primary btn-sm admin-only" id="new-task-btn" style="margin-left:auto">+ New Task</button>
+        {% endif %}
+      </div>
+
+      <!-- Kanban Board -->
+      <div class="kanban-board" id="kanban-board">
+        <div class="page-loading" style="grid-column:1/-1"><span class="spinner"></span></div>
+      </div>
+    </div>
+
+    <!-- Members Tab -->
+    <div id="tab-members" class="tab-content">
+      {% if role == 'admin' %}
+      <!-- Add Member Form -->
+      <div class="dashboard-card" style="margin-bottom:20px">
+        <div class="dashboard-card-header">
+          <h3>Add Team Member</h3>
+        </div>
+        <div class="dashboard-card-body">
+          <div id="add-member-alert" class="alert"></div>
+          <form id="add-member-form">
+            <div class="form-row" style="align-items:flex-end;gap:12px">
+              <div class="form-group" style="margin:0;flex:1">
+                <label for="member-email">Member's Email</label>
+                <input type="email" id="member-email" class="form-control"
+                       placeholder="colleague@company.com" required>
+              </div>
+              <div class="form-group" style="margin:0;width:140px">
+                <label for="member-role">Role</label>
+                <select id="member-role" class="form-control">
+                  <option value="member">Member</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary" id="add-member-btn" style="flex-shrink:0">
+                Add Member
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Members Grid -->
+      <div class="members-grid" id="members-grid">
+        <div class="page-loading"><span class="spinner"></span></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+
+<!-- ─── New Task Modal ─────────────────────────────── -->
+<div class="modal-overlay" id="task-modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Create New Task</div>
+      <button class="modal-close" onclick="Modal.close('task-modal-overlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="task-alert" class="alert"></div>
+      <form id="task-form">
+        <div class="form-group">
+          <label>Title *</label>
+          <input type="text" id="task-title" class="form-control"
+                 placeholder="What needs to be done?" required>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="task-description" class="form-control"
+                    placeholder="Add more details…"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Due Date</label>
+            <input type="date" id="task-due-date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <select id="task-priority" class="form-control">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Status</label>
+            <select id="task-status" class="form-control">
+              <option value="todo" selected>To Do</option>
+              <option value="inprogress">In Progress</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Assign To</label>
+            <select id="task-assignee" class="form-control">
+              <option value="">Unassigned</option>
+            </select>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="Modal.close('task-modal-overlay')">Cancel</button>
+      <button class="btn btn-primary" id="save-task-btn"
+              onclick="document.getElementById('task-form').dispatchEvent(new Event('submit', {cancelable:true,bubbles:true}))">
+        Create Task
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ─── Task Detail Modal ─────────────────────────── -->
+<div class="modal-overlay" id="task-detail-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="task-detail-title">Task Details</div>
+      <button class="modal-close" onclick="Modal.close('task-detail-overlay')">✕</button>
+    </div>
+    <div class="modal-body" id="task-detail-body">
+      <!-- Rendered by JS -->
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/project.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Login — TaskFlow{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+
+  <!-- Left: Brand Panel -->
+  <div class="auth-brand">
+    <div class="brand-logo">
+      <div class="logo-icon">⚡</div>
+      <span>TaskFlow</span>
+    </div>
+    <h1>Manage tasks<br><span>with your team</span></h1>
+    <p>A powerful, modern task management platform for teams who want to stay organized and ship faster.</p>
+    <div class="auth-features">
+      <div class="auth-feature">
+        <div class="icon">📋</div>
+        <span>Kanban boards for visual task tracking</span>
+      </div>
+      <div class="auth-feature">
+        <div class="icon">👥</div>
+        <span>Invite teammates and assign roles</span>
+      </div>
+      <div class="auth-feature">
+        <div class="icon">📊</div>
+        <span>Dashboard with real-time stats</span>
+      </div>
+      <div class="auth-feature">
+        <div class="icon">⚡</div>
+        <span>Priority levels and due date tracking</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Login Form -->
+  <div class="auth-form-container">
+    <div class="auth-form-box">
+      <h2>Welcome back</h2>
+      <p class="subtitle">Don't have an account? <a href="/signup">Sign up free</a></p>
+
+      <div id="login-alert" class="alert"></div>
+
+      <form id="login-form" autocomplete="on">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="form-control"
+                 placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" class="form-control"
+                 placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="login-btn" style="margin-top:8px">
+          Sign In
+        </button>
+      </form>
+
+      <div style="margin-top:24px;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm)">
+        <p style="font-size:0.78rem;color:var(--text-dim);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em">Demo Account</p>
+        <p style="font-size:0.82rem;color:var(--text-muted)">Sign up to create your own account or use these credentials to explore.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('login-btn');
+    const alert = document.getElementById('login-alert');
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+
+    setLoading(btn, true);
+    hideAlert(alert);
+
+    try {
+      await API.login(email, password);
+      window.location.href = '/dashboard';
+    } catch (err) {
+      showAlert(alert, err.message);
+      setLoading(btn, false);
+    }
+  });
+</script>
+{% endblock %}
